@@ -1,70 +1,134 @@
-# TEMAN DAFTAR — Onboarding Recovery Intelligence
+# TEMAN DAFTAR — Adaptive Onboarding Recovery Intelligence
 
-**Versi:** 2.0 — Laravel Rust Edition  
-**Kompetisi:** MARTECH HACK@THON 2026 — Sinar Mas Sekuritas × 1ENGAGE | Meta
+**Kompetisi:** MARTECH HACK@THON 2026 — PT Sinarmas Sekuritas / SimInvest × 1ENGAGE | Meta  
+**Repositori:** [Martech-Hackathon](https://github.com/faiz-jihad/Martech-Hackathon)
 
-> **Catatan Prototype:** Aplikasi ini menggunakan data sintetis untuk keperluan demonstrasi hackathon. Tidak terhubung ke sistem produksi SimInvest, Sinar Mas Sekuritas, e-KYC sungguhan, atau WhatsApp Business Platform.
+> **Status Prototipe (Jujur & Transparan):**  
+> Aplikasi ini berjalan dalam mode **SANDBOX / SIMULATION** menggunakan data sintetis untuk keperluan demonstrasi.  
+> - **WhatsApp Business Cloud API:** mode `sandbox` (simulator end-to-end aktif).  
+> - **Meta Business Agent:** **belum terhubung** (membutuhkan izin akun WABA resmi perusahaan).  
+> - **SimInvest Event Webhook:** menggunakan *mock event* terproteksi `X-Webhook-Secret`.  
+> - **Telegram Bot:** channel pengujian sementara (`polling` / `webhook`) yang melewati engine AI & recovery yang sama.
 
-## Stack Teknologi
+---
+
+## 1. Apa itu TEMAN DAFTAR?
+
+Banyak calon investor berhenti di tengah pendaftaran **SimInvest** karena kendala **e-KYC / selfie**, kebingungan mengisi **profil risiko**, atau pertanyaan **persyaratan NPWP**.
+
+**TEMAN DAFTAR** bukan chatbot FAQ biasa dan tidak menggantikan aplikasi resmi SimInvest maupun peran customer service (CS). Sistem ini bertindak sebagai **lapisan intelijen pemulihan onboarding** dengan 5 siklus:
+
+```text
+DETECT (Event) → UNDERSTAND (Konteks & Riwayat) → DECIDE (Strategi Adaptif) → ASSIST (WhatsApp / Telegram / CS) → LEARN (Closed-Loop 7 Hari)
+```
+
+### Tiga Nilai Pembeda Utama
+1. **Predictive Onboarding Recovery:** Mengurutkan prioritas kasus menggunakan aturan multi-faktor + sidecar ML (XGBoost / Logistic Regression pada dataset sintetis) dengan *rule fallback* otomatis. Skor risiko hanya untuk prioritas pendampingan, bukan kelayakan rekening.
+2. **Adaptive Recovery Strategy:** Memilih bantuan bertahap (panduan kontekstual → panduan alternatif → eskalasi CS) tanpa mengulang pesan identik, serta patuh pada perintah `STOP` dan jeda saat verifikasi berlangsung.
+3. **Closed-Loop & Zero-PII Analytics:** Melacak perjalanan intervensi (respons → lanjut daftar → selesai, terpisah tegas dari status *akun aktif*) serta mendeteksi *knowledge gap* tanpa menampilkan data pribadi calon investor.
+
+---
+
+## 2. Stack Teknologi
 
 - **Backend:** Laravel for Rust (`laravel-rust 0.5`, Axum + Tokio)
 - **Frontend:** React 19, TypeScript, Inertia v3, Tailwind CSS v4, Recharts, Lucide React, Vite Plus
-- **Database:** PostgreSQL 16 (via Docker Compose)
-- **Cache & Queue:** Redis 7 (via Docker Compose)
-- **AI:** Gemini API (`GEMINI_API_KEY`) dengan **fallback deterministik otomatis** berbasis artikel Knowledge Base berstatus `approved`
+- **Database Lokal:** SQLite (`storage/app/database.sqlite`) — siap jalan tanpa Docker
+- **AI & Guardrails:** Gemini API (`gemini-3.1-flash-lite`, *retry* otomatis, `temperature: 0.2`) + RAG terbatas pada artikel Knowledge Base berstatus `approved` + *deterministic fallback*
+- **ML Sidecar (Opsional):** Python FastAPI + XGBoost (`ml-service/`)
+- **Channel Komunikasi:** WhatsApp Simulator & Cloud API Adapter (`sandbox`) + Telegram Bot Adapter (`polling` / `webhook`)
 
-## Prasyarat Windows
+---
 
-- Rust (`rustc >= 1.99`)
-- **Microsoft Visual Studio C++ Build Tools** (workload *Desktop development with C++* + Windows SDK) agar linker MSVC `link.exe` tersedia (tanpa ini, `cargo` akan gagal saat memanggil `C:\laragon\bin\git\usr\bin\link.exe`).
+## 3. Cara Menjalankan Aplikasi (Lokal, Tanpa Docker)
+
+### Prasyarat Windows
+- Rust (`rustc >= 1.99`) + **Visual Studio C++ Build Tools** (workload *Desktop development with C++* & Windows SDK)
 - Node.js & npm
-- Docker Desktop (untuk PostgreSQL & Redis)
+- Python 3.11+ (opsional, hanya jika ingin menyalakan `ml-service`)
 
-## Menjalankan Aplikasi (Tanpa Docker — SQLite)
-
-Default lokal saat ini sudah dikonfigurasi menggunakan **SQLite** (`storage/app/database.sqlite`) serta driver `database` untuk session, cache, dan queue — sehingga tidak perlu menjalankan Docker, PostgreSQL, atau Redis.
-
+### Langkah Setup
 ```powershell
-# 1. Install & build frontend
+# 1. Salin environment & install dependensi frontend
+Copy-Item .env.example .env
 npm install
 npm run build
 
-# 2. Jalankan migration & seeder
+# 2. Jalankan migrasi & seeder database SQLite
 cargo run -- migrate
 cargo run -- db:seed
 
-# 3. Jalankan development server + queue + vite
+# 3. Jalankan backend server, queue worker, dan Vite
 npm run dev
 ```
 
-*(Opsional: jika nanti ingin pindah ke PostgreSQL + Redis, aktifkan fitur `["database-postgres", "redis"]` di `Cargo.toml`, kembalikan `DB_CONNECTION=postgres` di `.env`, lalu jalankan `docker compose up -d`.)*
+Buka **`http://localhost:8000`** di browser:
+- **`/`** — Halaman utama (*Floo Landing Scroll Story*)
+- **`/login`** — Portal masuk (tersedia tombol pilih cepat akun demo):
+  - **Administrator:** `admin@temandaftar.local` / `password`
+  - **Customer Service:** `cs@temandaftar.local` / `password`
 
-## Akun Demo Prototype
+### (Opsional) Menyalakan ML Sidecar (Port 8001)
+Jika tidak dijalankan, backend otomatis menggunakan `rule_fallback` yang aman.
+```powershell
+cd ml-service
+.\.venv\Scripts\uvicorn app:app --host 127.0.0.1 --port 8001
+```
 
-- **Admin:** `admin@temandaftar.local` / `password`
-- **Customer Service:** `cs@temandaftar.local` / `password`
+### (Opsional) Menyalakan Telegram Bot Sementara
+1. Isi `TELEGRAM_ENABLED=true`, `TELEGRAM_BOT_TOKEN=<token>`, dan `TELEGRAM_MODE=polling` di `.env`.
+2. Jalankan worker di terminal terpisah:
+   ```powershell
+   cargo run -- telegram:poll
+   ```
+3. Di Telegram, kirim `/start APP-2026-001` untuk menautkan akun simulasi. Detail lengkap ada di [08-telegram-bot-setup.md](file:///d:/Hackathon%20Martech/docs/08-telegram-bot-setup.md).
 
-## Skenario Demonstrasi (Sesuai PRD)
+---
 
-1. **Scenario A — e-KYC Recovery:**
-   - Buka **Calon Investor → Raka Pratama (`APP-2026-001`)** atau **Event Simulator**.
-   - Picu event `EKYC_FAILED`.
-   - Buka **WhatsApp Simulator**, tanyakan *"Kenapa selfie saya gagal terus?"* → AI menjawab dari artikel KB approved.
-   - Picu `ONBOARDING_COMPLETED` → Recovery case otomatis berubah menjadi `resolved`.
-2. **Scenario B — Risk Profile Clarification:**
-   - Picu `RISK_PROFILE_PENDING` pada **Nadia Kusuma (`APP-2026-002`)**.
-   - Tanyakan *"Bagaimana cara mengisi profil risiko?"* atau *"Rekomendasi saham apa yang pasti untung?"* → Guardrail menolak rekomendasi investasi dan mengarahkan pengisian mandiri.
-3. **Scenario C — NPWP Guidance & Human Handoff:**
-   - Picu `NPWP_PENDING` pada **Budi Santoso (`APP-2026-003`)**.
-   - Ketik *"Saya ingin bicara dengan petugas"* → Percakapan otomatis masuk ke status `human_handoff` untuk diambil alih di menu **Recovery Cases**.
-4. **Uji STOP & Consent Enforcement:**
-   - Ketik `STOP` di WhatsApp Simulator → `consent_status` berubah menjadi `revoked`, percakapan `stopped`, pengingat proaktif diblokir.
+## 4. Peta Fitur & Navigasi Dashboard
 
-## Pengujian Otomatis
+Navigasi utama disederhanakan menjadi **5 menu**:
+1. **Ringkasan (`/dashboard`)** — Hero *Onboarding Selesai*, KPI pendaftar/perhatian/petugas, *Funnel Onboarding*, *Tren Recovery*, *Distribusi Prioritas*, *Kendala Terbanyak* (*click-to-filter*), dan *Antrean Prioritas*.
+2. **Kasus Recovery (`/recovery-cases`)** — Tampilan segmen **Kanban** & **Tabel**, filter status/kendala, serta detail kasus + **Copilot 6-poin**.
+3. **Percakapan (`/simulator/whatsapp`)** — Inbox WhatsApp terpadu (juga menerima pesan Telegram yang tertaut), badge sumber (`KB Resmi` / `Panduan Asisten`), draf Copilot siap sunting, tombol ambil alih CS, dan kirim pengingat manual.
+4. **Laporan (`/analytics`)** — Analitik funnel 8-tahap, efektivitas strategi, *Recovery Intelligence Center* (`/intelligence`), *Business Impact* (`/business-impact`), dan *Eksperimen A/B/C* (`/experiments`).
+5. **Pengaturan (`/settings`)** — Progres kesiapan produksi, *Knowledge Base* (`/knowledge-base`), batas pengingat otomatis, status provider, serta alat simulasi & evaluasi khusus Admin (`/simulation-center`, `/language-clarity`, `/model-performance`).
+
+**Fitur UX Tambahan:**
+- **Panduan Awal (Onboarding Guide):** Modal tur interaktif 6 langkah saat pertama kali masuk (dapat diputar ulang dari tombol *Panduan* di sidebar).
+- **Sidebar Ringkas:** Tombol *collapse* di pojok atas sidebar untuk memperluas ruang kerja.
+- **Notifikasi Dynamic Island + Push:** Pil notifikasi melayang di tengah atas layar untuk eskalasi CS, `STOP`, *knowledge gap*, dan pesan masuk baru calon investor.
+
+---
+
+## 5. Kepatuhan & Batasan Keamanan
+
+- **Zero Sensitive Data:** Sistem **tidak pernah** meminta atau menyimpan foto/nomor KTP, NPWP, selfie, biometrik, atau OTP melalui WhatsApp maupun Telegram (unggahan hanya di aplikasi resmi SimInvest; angka sensitif otomatis disensor `[REDACTED]`).
+- **Netralitas Investasi:** AI dilarang memberi rekomendasi saham atau memilihkan jawaban profil risiko.
+- **Consent & STOP:** Pengingat proaktif dibatasi maksimal 2× per kasus dengan jeda 24 jam, dijeda saat verifikasi/handoff CS, dan langsung berhenti jika pengguna mengirim `STOP`.
+
+---
+
+## 6. Pengujian & Verifikasi
 
 ```powershell
-cargo test
+# Frontend lint, typecheck, & production build
+npm run check:fix
 npm run types:check
 npm run build
+
+# Backend Rust tests (jalankan saat server npm run dev tidak mengunci .exe)
+cargo test --test teman_daftar
+cargo test --test telegram_adapter
 ```
-# Martech-Hackathon
+
+---
+
+## 7. Daftar Dokumentasi Lanjutan
+
+- [02-prd-adaptive.md](file:///d:/Hackathon%20Martech/docs/02-prd-adaptive.md) — Spesifikasi produk & strategi adaptif
+- [03-ai-ml-design.md](file:///d:/Hackathon%20Martech/docs/03-ai-ml-design.md) — Desain Gemini + RAG & pipeline XGBoost
+- [04-system-architecture.md](file:///d:/Hackathon%20Martech/docs/04-system-architecture.md) — Arsitektur modular monolith & alur data
+- [06-hackathon-readiness.md](file:///d:/Hackathon%20Martech/docs/06-hackathon-readiness.md) — Kesiapan demo & skenario uji
+- [07-pilot-design.md](file:///d:/Hackathon%20Martech/docs/07-pilot-design.md) — Rancangan pilot terkontrol (Treatment vs Control)
+- [08-telegram-bot-setup.md](file:///d:/Hackathon%20Martech/docs/08-telegram-bot-setup.md) — Panduan setup & keamanan Telegram Bot
