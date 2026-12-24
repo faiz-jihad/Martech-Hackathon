@@ -77,7 +77,18 @@ interface AnalyticsProps {
     };
 }
 
-const RISK_COLORS: Record<string, string> = { high: '#dc2626', medium: '#d97706', low: '#64748b' };
+const IOS_RISK_COLORS: Record<string, string> = {
+    high: '#ff3b30',
+    medium: '#ff9500',
+    low: '#8e8e93',
+};
+
+const IOS_TOOLTIP_STYLE = {
+    borderRadius: 14,
+    border: '1px solid rgba(60, 60, 67, 0.1)',
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
+    fontSize: 12,
+};
 
 function formatRupiah(amount: number) {
     return new Intl.NumberFormat('id-ID', {
@@ -155,96 +166,122 @@ export default function AnalyticsIndex({
     return (
         <AppLayout
             title="Laporan"
-            subtitle="Business Intelligence — visualisasi funnel, efektivitas strategi & skenario biaya"
+            subtitle="Funnel, efektivitas strategi & skenario biaya"
             actions={
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Link
                         href="/business-impact"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-red-700"
+                        className="inline-flex min-h-[36px] items-center rounded-full bg-[#ff3b30] px-3.5 py-1.5 text-[12px] font-semibold text-white transition-all hover:bg-[#d70015] active:scale-95"
                     >
                         Business Impact
                     </Link>
                     <Link
                         href="/intelligence"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+                        className="inline-flex min-h-[36px] items-center rounded-full bg-[#1c1c1e] px-3.5 py-1.5 text-[12px] font-semibold text-white transition-all hover:opacity-90 active:scale-95"
                     >
-                        Intelligence Center
+                        Intelligence
                     </Link>
                     <button
                         type="button"
                         onClick={exportCsv}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#1c1c1e] transition-all hover:bg-[#f2f2f7] active:scale-95"
                     >
                         <Download className="h-3.5 w-3.5" />
-                        Export CSV
+                        CSV
                     </button>
                 </div>
             }
         >
             <Head title="Laporan — TEMAN DAFTAR" />
 
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+            {/* Subtle iOS Notice Pill */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#ff9500]/20 bg-[#ff9500]/10 px-4 py-2.5 text-[12px] text-[#7c4a00]">
                 <span>
                     <strong>SIMULATION</strong> · {attribution.dataSource.simulationApplicants} simulasi /{' '}
-                    {attribution.dataSource.liveApplicants} live · Data observasional (bukan bukti kausal).
+                    {attribution.dataSource.liveApplicants} live · Data observasional (bukan bukti kausal)
                 </span>
-                <span className="font-medium">
-                    Atribusi: {attribution.model} ({attribution.windowLabel})
+                <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#7c4a00]">
+                    Atribusi: {attribution.model} · {attribution.windowLabel}
                 </span>
             </div>
 
-            {/* 4 Key KPIs */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                    {
-                        label: 'Onboarding Completion Rate',
-                        val: `${metrics.completionRate.toFixed(1)}%`,
-                        sub: `${completedTotal}/${metrics.totalStarted} dimulai`,
-                    },
-                    {
-                        label: 'Resumption Rate',
-                        val: `${metrics.resumeRate.toFixed(1)}%`,
-                        sub: `${metrics.ivResumed}/${metrics.totalInterventions} intervensi`,
-                    },
-                    {
-                        label: 'Human Handoff Rate',
-                        val: `${metrics.handoffRate.toFixed(1)}%`,
-                        sub: `${metrics.totalCases} total kasus`,
-                    },
-                    { label: 'Recovery Conversion Uplift', val: 'Menunggu Pilot', sub: 'Control vs Treatment' },
-                ].map((k) => (
-                    <div key={k.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <p className="text-xs font-medium text-slate-500">{k.label}</p>
-                        <p className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">{k.val}</p>
-                        <p className="mt-1 text-[11px] text-slate-400">{k.sub}</p>
+            {/* iOS Bento Grid */}
+            <div className="grid gap-4 lg:grid-cols-12">
+                {/* Hero KPI Tile: Completion Rate */}
+                <div className="flex flex-col justify-between rounded-[22px] bg-[#1c1c1e] p-6 text-white shadow-sm lg:col-span-4">
+                    <span className="w-fit rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white/85">
+                        Onboarding Completion Rate
+                    </span>
+                    <div className="mt-3">
+                        <p className="tabular-nums text-[40px] leading-none font-bold tracking-[-0.03em]">
+                            {metrics.completionRate.toFixed(1)}%
+                        </p>
+                        <p className="tabular-nums mt-2 text-[12px] text-white/65">
+                            {completedTotal} dari {metrics.totalStarted} pendaftaran dimulai
+                        </p>
                     </div>
-                ))}
-            </div>
+                </div>
 
-            {/* Row 2: Funnel & Recovery Trend Line */}
-            <div className="mt-5 grid gap-5 lg:grid-cols-12">
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
-                    <h2 className="text-sm font-semibold text-slate-900">Funnel 8 Tahap</h2>
-                    <div className="mt-3 space-y-2">
+                {/* 3 Secondary KPI Bento Tiles */}
+                <div className="grid gap-4 sm:grid-cols-3 lg:col-span-8">
+                    <div className="ios-card flex flex-col justify-between p-5">
+                        <p className="text-[12px] font-medium text-[#636366]">Resumption Rate</p>
+                        <div className="mt-3">
+                            <p className="tabular-nums text-[30px] leading-none font-bold tracking-[-0.025em] text-[#007aff]">
+                                {metrics.resumeRate.toFixed(1)}%
+                            </p>
+                            <p className="tabular-nums mt-1.5 text-[11px] text-[#8e8e93]">
+                                {metrics.ivResumed}/{metrics.totalInterventions} intervensi
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="ios-card flex flex-col justify-between p-5">
+                        <p className="text-[12px] font-medium text-[#636366]">Human Handoff Rate</p>
+                        <div className="mt-3">
+                            <p className="tabular-nums text-[30px] leading-none font-bold tracking-[-0.025em] text-[#ff9500]">
+                                {metrics.handoffRate.toFixed(1)}%
+                            </p>
+                            <p className="tabular-nums mt-1.5 text-[11px] text-[#8e8e93]">
+                                {metrics.totalCases} total kasus
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="ios-card flex flex-col justify-between p-5">
+                        <p className="text-[12px] font-medium text-[#636366]">Conversion Uplift</p>
+                        <div className="mt-3">
+                            <span className="inline-block rounded-full bg-[#ff9500]/12 px-2.5 py-1 text-[12px] font-semibold text-[#9a5700]">
+                                Menunggu Pilot
+                            </span>
+                            <p className="mt-2 text-[11px] text-[#8e8e93]">Control vs Treatment</p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Funnel 8 Tahap */}
+                <section className="ios-card p-5 lg:col-span-6">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">Funnel 8 Tahap</h2>
+                    <div className="mt-4 space-y-2.5">
                         {businessFunnel.map((s) => {
-                            const pct = s.count > 0 ? Math.max(6, Math.round((s.count / maxFunnel) * 100)) : 0;
+                            const pct = s.count > 0 ? Math.max(8, Math.round((s.count / maxFunnel) * 100)) : 0;
                             const color =
                                 s.key === 'account_activated'
-                                    ? 'bg-emerald-600'
+                                    ? 'bg-[#34c759]'
                                     : s.key === 'onboarding_completed'
-                                      ? 'bg-blue-600'
-                                      : 'bg-red-600/85';
+                                      ? 'bg-[#007aff]'
+                                      : 'bg-[#ff3b30]/85';
                             return (
                                 <div
                                     key={s.key}
-                                    className="grid grid-cols-12 items-center gap-2 text-xs"
+                                    className="grid grid-cols-12 items-center gap-2 text-[12px]"
                                     title={s.note}
                                 >
-                                    <span className="col-span-5 truncate text-slate-700">{s.label}</span>
-                                    <div className="col-span-5 h-4 overflow-hidden rounded bg-slate-100">
-                                        <div className={`h-full rounded ${color}`} style={{ width: `${pct}%` }} />
+                                    <span className="col-span-5 truncate font-medium text-[#3a3a3c]">{s.label}</span>
+                                    <div className="col-span-5 h-4 overflow-hidden rounded-full bg-[#f2f2f7]">
+                                        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
                                     </div>
-                                    <span className="col-span-2 text-right font-semibold text-slate-900">
+                                    <span className="tabular-nums col-span-2 text-right font-semibold text-[#1c1c1e]">
                                         {s.count}
                                     </span>
                                 </div>
@@ -253,90 +290,102 @@ export default function AnalyticsIndex({
                     </div>
                 </section>
 
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
-                    <h2 className="text-sm font-semibold text-slate-900">Tren Kasus Dibuka vs Selesai</h2>
+                {/* Tren Kasus Dibuka vs Selesai */}
+                <section className="ios-card p-5 lg:col-span-6">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                        Tren Kasus Dibuka vs Selesai
+                    </h2>
                     <div className="mt-3 h-56">
                         {completionTrend.length === 0 ? (
-                            <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                            <div className="flex h-full items-center justify-center rounded-[14px] bg-[#f2f2f7] text-[12px] text-[#8e8e93]">
                                 Belum ada data tren.
                             </div>
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={completionTrend}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#64748b' }} />
-                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
-                                    <Tooltip />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,60,67,0.08)" />
+                                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                    <Tooltip contentStyle={IOS_TOOLTIP_STYLE} />
                                     <Legend wrapperStyle={{ fontSize: 11 }} />
                                     <Line
                                         type="monotone"
                                         dataKey="opened"
                                         name="Dibuka"
-                                        stroke="#dc2626"
-                                        strokeWidth={2}
+                                        stroke="#ff3b30"
+                                        strokeWidth={2.5}
+                                        dot={{ r: 3 }}
                                     />
                                     <Line
                                         type="monotone"
                                         dataKey="resolved"
                                         name="Selesai"
-                                        stroke="#16a34a"
-                                        strokeWidth={2}
+                                        stroke="#34c759"
+                                        strokeWidth={2.5}
+                                        dot={{ r: 3 }}
                                     />
                                 </LineChart>
                             </ResponsiveContainer>
                         )}
                     </div>
                 </section>
-            </div>
 
-            {/* Row 3: Stacked Bar (Kendala per Tahap) & Grouped Bar (Efektivitas Strategi) */}
-            <div className="mt-5 grid gap-5 lg:grid-cols-12">
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
-                    <h2 className="text-sm font-semibold text-slate-900">Kendala per Tahap</h2>
+                {/* Kendala per Tahap (Stacked Bar) */}
+                <section className="ios-card p-5 lg:col-span-6">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">Kendala per Tahap</h2>
                     <div className="mt-3 h-56">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={stackedByStage}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} />
-                                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
-                                <Tooltip />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,60,67,0.08)" />
+                                <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                <Tooltip contentStyle={IOS_TOOLTIP_STYLE} />
                                 <Legend wrapperStyle={{ fontSize: 10 }} />
-                                <Bar dataKey="ekyc" stackId="a" name="e-KYC" fill="#dc2626" />
-                                <Bar dataKey="document" stackId="a" name="KTP" fill="#ea580c" />
-                                <Bar dataKey="risk_profile" stackId="a" name="Profil Risiko" fill="#d97706" />
-                                <Bar dataKey="npwp" stackId="a" name="NPWP" fill="#2563eb" />
-                                <Bar dataKey="registration" stackId="a" name="Registrasi" fill="#64748b" />
+                                <Bar dataKey="ekyc" stackId="a" name="e-KYC" fill="#ff3b30" />
+                                <Bar dataKey="document" stackId="a" name="KTP" fill="#ff9500" />
+                                <Bar dataKey="risk_profile" stackId="a" name="Profil Risiko" fill="#5856d6" />
+                                <Bar dataKey="npwp" stackId="a" name="NPWP" fill="#007aff" />
+                                <Bar
+                                    dataKey="registration"
+                                    stackId="a"
+                                    name="Registrasi"
+                                    fill="#8e8e93"
+                                    radius={[6, 6, 0, 0]}
+                                />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
                 </section>
 
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
-                    <h2 className="text-sm font-semibold text-slate-900">Efektivitas Strategi (Grouped)</h2>
+                {/* Efektivitas Strategi (Grouped Bar) */}
+                <section className="ios-card p-5 lg:col-span-6">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                        Efektivitas Strategi
+                    </h2>
                     <div className="mt-3 h-56">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={closedLoopStrategies.filter((s) => s.total > 0)}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#64748b' }} />
-                                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
-                                <Tooltip />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,60,67,0.08)" />
+                                <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#8e8e93' }} />
+                                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                <Tooltip contentStyle={IOS_TOOLTIP_STYLE} />
                                 <Legend wrapperStyle={{ fontSize: 10 }} />
-                                <Bar dataKey="responded" name="Dibalas" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                                <Bar dataKey="resumed" name="Lanjut" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
-                                <Bar dataKey="completed" name="Selesai" fill="#16a34a" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="responded" name="Dibalas" fill="#007aff" radius={[6, 6, 0, 0]} />
+                                <Bar dataKey="resumed" name="Lanjut" fill="#5856d6" radius={[6, 6, 0, 0]} />
+                                <Bar dataKey="completed" name="Selesai" fill="#34c759" radius={[6, 6, 0, 0]} />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
                 </section>
-            </div>
 
-            {/* Row 4: Risk Donut, Resolution Time Bar, Control vs Treatment Status */}
-            <div className="mt-5 grid gap-5 lg:grid-cols-12">
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-4">
-                    <h2 className="text-sm font-semibold text-slate-900">Distribusi Risiko</h2>
+                {/* Risk Donut */}
+                <section className="ios-card p-5 lg:col-span-4">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">Distribusi Risiko</h2>
                     <div className="mt-2 h-44">
                         {totalRisk === 0 ? (
-                            <div className="flex h-full items-center justify-center text-xs text-slate-400">Kosong</div>
+                            <div className="flex h-full items-center justify-center text-[12px] text-[#8e8e93]">
+                                Kosong
+                            </div>
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
@@ -344,14 +393,15 @@ export default function AnalyticsIndex({
                                         data={byRiskTier}
                                         dataKey="count"
                                         nameKey="label"
-                                        innerRadius={40}
-                                        outerRadius={62}
+                                        innerRadius={42}
+                                        outerRadius={64}
+                                        paddingAngle={4}
                                     >
                                         {byRiskTier.map((r) => (
-                                            <Cell key={r.tier} fill={RISK_COLORS[r.tier] ?? '#64748b'} />
+                                            <Cell key={r.tier} fill={IOS_RISK_COLORS[r.tier] ?? '#8e8e93'} />
                                         ))}
                                     </Pie>
-                                    <Tooltip />
+                                    <Tooltip contentStyle={IOS_TOOLTIP_STYLE} />
                                     <Legend wrapperStyle={{ fontSize: 10 }} />
                                 </PieChart>
                             </ResponsiveContainer>
@@ -359,127 +409,143 @@ export default function AnalyticsIndex({
                     </div>
                 </section>
 
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-4">
-                    <h2 className="text-sm font-semibold text-slate-900">Waktu Penyelesaian (Jam)</h2>
+                {/* Waktu Penyelesaian */}
+                <section className="ios-card p-5 lg:col-span-4">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                        Waktu Penyelesaian (Jam)
+                    </h2>
                     <div className="mt-2 h-44">
                         {resolutionTimeByCategory.length === 0 ? (
-                            <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                            <div className="flex h-full items-center justify-center rounded-[14px] bg-[#f2f2f7] text-[12px] text-[#8e8e93]">
                                 Belum cukup kasus selesai.
                             </div>
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={resolutionTimeByCategory}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} />
-                                    <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
-                                    <Tooltip />
-                                    <Bar dataKey="avgHours" name="Rata-rata Jam" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,60,67,0.08)" />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                    <YAxis tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                    <Tooltip contentStyle={IOS_TOOLTIP_STYLE} />
+                                    <Bar dataKey="avgHours" name="Rata-rata Jam" fill="#007aff" radius={[6, 6, 0, 0]} />
                                 </BarChart>
                             </ResponsiveContainer>
                         )}
                     </div>
                 </section>
 
-                <section className="flex flex-col justify-between rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-5 lg:col-span-4">
+                {/* Treatment vs Control */}
+                <section className="ios-card flex flex-col justify-between p-5 lg:col-span-4">
                     <div>
-                        <h2 className="text-sm font-semibold text-slate-900">Treatment vs Control</h2>
-                        <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                            Treatment vs Control
+                        </h2>
+                        <span className="mt-1.5 inline-block rounded-full bg-[#ff9500]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#9a5700]">
                             MENUNGGU DATA PILOT
                         </span>
                     </div>
-                    <div className="mt-4 grid grid-cols-2 gap-3 text-center text-xs">
-                        <div className="rounded-lg bg-white p-3 ring-1 ring-slate-200">
-                            <p className="text-slate-500">Kontrol (Standar)</p>
-                            <p className="mt-1 text-lg font-semibold text-slate-400">—</p>
+                    <div className="mt-4 grid grid-cols-2 gap-3 text-center text-[12px]">
+                        <div className="rounded-[14px] bg-[#f2f2f7] p-3">
+                            <p className="text-[#636366]">Kontrol</p>
+                            <p className="mt-1 text-lg font-bold text-[#8e8e93]">—</p>
                         </div>
-                        <div className="rounded-lg bg-white p-3 ring-1 ring-slate-200">
-                            <p className="text-slate-500">Treatment (TD)</p>
-                            <p className="mt-1 text-lg font-semibold text-slate-400">—</p>
+                        <div className="rounded-[14px] bg-[#f2f2f7] p-3">
+                            <p className="text-[#636366]">Treatment</p>
+                            <p className="mt-1 text-lg font-bold text-[#8e8e93]">—</p>
                         </div>
                     </div>
-                    <p className="mt-3 text-[10px] text-slate-500">
-                        Tidak menampilkan estimasi uplift tanpa eksperimen terkontrol.
-                    </p>
                     <Link
                         href="/experiments"
-                        className="mt-2 inline-block text-xs font-semibold text-amber-900 underline hover:text-amber-950"
+                        className="mt-3 inline-flex w-fit items-center rounded-full bg-[#007aff]/10 px-3 py-1 text-[12px] font-semibold text-[#007aff] hover:bg-[#007aff]/20"
                     >
                         Kelola Eksperimen A/B/C →
                     </Link>
                 </section>
-            </div>
 
-            {/* Architecture Diagram */}
-            <div className="mt-5">
-                <IntelligenceFlowDiagram />
-            </div>
-
-            {/* Business Case Calculator + Cost Bar Chart */}
-            <section className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <Calculator className="h-4 w-4 text-red-600" />
-                        <h2 className="text-sm font-semibold text-slate-900">Skenario Biaya Recovery (Asumsi)</h2>
-                    </div>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                        BUKAN DATA AKTUAL
-                    </span>
+                {/* Architecture Flow Diagram */}
+                <div className="lg:col-span-12">
+                    <IntelligenceFlowDiagram />
                 </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
-                    {[
-                        { label: 'Eligible/bln', val: eligibleMonthly, set: setEligibleMonthly },
-                        { label: 'Baseline %', val: baselinePct, set: setBaselinePct },
-                        { label: 'Uplift poin %', val: targetUpliftPct, set: setTargetUpliftPct },
-                        { label: 'Porsi CS %', val: handoffSharePct, set: setHandoffSharePct },
-                        { label: 'Biaya WA (Rp)', val: waCostPerCase, set: setWaCostPerCase },
-                        { label: 'Biaya CS (Rp)', val: csCostPerHandoff, set: setCsCostPerHandoff },
-                        { label: 'Infra/bln (Rp)', val: infraMonthly, set: setInfraMonthly },
-                    ].map((inp) => (
-                        <label key={inp.label} className="block text-[11px]">
-                            <span className="font-medium text-slate-600">{inp.label}</span>
-                            <input
-                                type="number"
-                                min={0}
-                                value={inp.val}
-                                onChange={(e) => inp.set(Math.max(0, Number(e.target.value) || 0))}
-                                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                            />
-                        </label>
-                    ))}
-                </div>
-
-                <div className="mt-4 grid gap-4 lg:grid-cols-12">
-                    <div className="grid gap-3 sm:grid-cols-3 lg:col-span-7">
-                        {scenarios.map((sc) => (
-                            <div key={sc.name} className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs">
-                                <p className="font-semibold text-slate-500 uppercase">{sc.name}</p>
-                                <p className="mt-1 text-xl font-semibold text-slate-900">+{sc.addedCompletions}</p>
-                                <p className="text-[11px] text-slate-500">{sc.newCompletionPct.toFixed(1)}% estimasi</p>
-                                <p className="mt-2 font-semibold text-red-700">
-                                    {formatRupiah(sc.costPerRecovery)} / recovery
-                                </p>
+                {/* Business Case Calculator */}
+                <section className="ios-card p-6 lg:col-span-12">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#ff3b30]/10 text-[#ff3b30]">
+                                <Calculator className="h-4 w-4" />
                             </div>
+                            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                                Skenario Biaya Recovery (Asumsi)
+                            </h2>
+                        </div>
+                        <span className="rounded-full bg-[#f2f2f7] px-2.5 py-0.5 text-[10px] font-semibold text-[#636366]">
+                            BUKAN DATA AKTUAL
+                        </span>
+                    </div>
+
+                    <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+                        {[
+                            { label: 'Eligible/bln', val: eligibleMonthly, set: setEligibleMonthly },
+                            { label: 'Baseline %', val: baselinePct, set: setBaselinePct },
+                            { label: 'Uplift poin %', val: targetUpliftPct, set: setTargetUpliftPct },
+                            { label: 'Porsi CS %', val: handoffSharePct, set: setHandoffSharePct },
+                            { label: 'Biaya WA (Rp)', val: waCostPerCase, set: setWaCostPerCase },
+                            { label: 'Biaya CS (Rp)', val: csCostPerHandoff, set: setCsCostPerHandoff },
+                            { label: 'Infra/bln (Rp)', val: infraMonthly, set: setInfraMonthly },
+                        ].map((inp) => (
+                            <label key={inp.label} className="block text-[11px]">
+                                <span className="font-medium text-[#636366]">{inp.label}</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    value={inp.val}
+                                    onChange={(e) => inp.set(Math.max(0, Number(e.target.value) || 0))}
+                                    className="tabular-nums mt-1 w-full rounded-[10px] border border-black/[0.08] bg-[#f2f2f7] px-2.5 py-1.5 text-[12px] text-[#1c1c1e] outline-none focus:border-[#007aff] focus:bg-white"
+                                />
+                            </label>
                         ))}
                     </div>
-                    <div className="h-36 lg:col-span-5">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={scenarios}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} />
-                                <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
-                                <Tooltip formatter={(val) => formatRupiah(Number(val))} />
-                                <Bar
-                                    dataKey="costPerRecovery"
-                                    name="Biaya/Recovery"
-                                    fill="#dc2626"
-                                    radius={[4, 4, 0, 0]}
-                                />
-                            </BarChart>
-                        </ResponsiveContainer>
+
+                    <div className="mt-5 grid gap-4 lg:grid-cols-12">
+                        <div className="grid gap-3 sm:grid-cols-3 lg:col-span-7">
+                            {scenarios.map((sc) => (
+                                <div key={sc.name} className="rounded-[16px] bg-[#f2f2f7] p-4 text-[12px]">
+                                    <p className="text-[11px] font-semibold tracking-wide text-[#8e8e93] uppercase">
+                                        {sc.name}
+                                    </p>
+                                    <p className="tabular-nums mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#1c1c1e]">
+                                        +{sc.addedCompletions}
+                                    </p>
+                                    <p className="tabular-nums text-[11px] text-[#636366]">
+                                        {sc.newCompletionPct.toFixed(1)}% estimasi
+                                    </p>
+                                    <p className="tabular-nums mt-2.5 text-[12px] font-semibold text-[#d70015]">
+                                        {formatRupiah(sc.costPerRecovery)} / recovery
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="h-36 lg:col-span-5">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={scenarios}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,60,67,0.08)" />
+                                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                    <YAxis tick={{ fontSize: 10, fill: '#8e8e93' }} />
+                                    <Tooltip
+                                        contentStyle={IOS_TOOLTIP_STYLE}
+                                        formatter={(val) => formatRupiah(Number(val))}
+                                    />
+                                    <Bar
+                                        dataKey="costPerRecovery"
+                                        name="Biaya/Recovery"
+                                        fill="#ff3b30"
+                                        radius={[8, 8, 0, 0]}
+                                    />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
         </AppLayout>
     );
 }

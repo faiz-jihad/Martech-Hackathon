@@ -901,6 +901,15 @@ pub async fn ensure_conversation(
     applicant_id: i64,
     recovery_case_id: Option<i64>,
 ) -> laravel::Result<Conversation> {
+    ensure_conversation_for_channel(applicant_id, recovery_case_id, "simona_whatsapp_simulator")
+        .await
+}
+
+pub async fn ensure_conversation_for_channel(
+    applicant_id: i64,
+    recovery_case_id: Option<i64>,
+    channel: &str,
+) -> laravel::Result<Conversation> {
     if let Some(existing) = Conversation::query()
         .filter(Conversation::applicant_id.eq(applicant_id))
         .order_by(Conversation::id.desc())
@@ -913,7 +922,7 @@ pub async fn ensure_conversation(
     create!(Conversation {
         applicant_id,
         recovery_case_id,
-        channel: "simona_whatsapp_simulator",
+        channel,
         conversation_status: "active",
         started_at: laravel::now().timestamp(),
     })
@@ -949,6 +958,15 @@ pub async fn send_reminder(
         return Ok(Err("Batas maksimal 2 pengingat per kasus sudah tercapai."));
     }
 
+    if matches!(
+        case.recovery_status.as_str(),
+        "human_handoff" | "assigned" | "in_progress"
+    ) {
+        return Ok(Err(
+            "Kasus sedang ditangani petugas CS; pengingat otomatis dijeda.",
+        ));
+    }
+
     let now = laravel::now().timestamp();
     if let Some(last) = case.last_reminded_at
         && last.plus(MIN_REMINDER_INTERVAL_HOURS.hours()).is_future()
@@ -957,14 +975,29 @@ pub async fn send_reminder(
     }
 
     let conv = ensure_conversation(applicant.id, Some(case.id)).await?;
-    send_template_message(
-        &conv,
-        &applicant.phone_simulated,
-        "siminvest_onboarding_reminder",
-        "id",
-        "Pengingat ramah melalui SiMona: proses pendaftaran SimInvest Anda masih menunggu dilanjutkan di aplikasi resmi. Balas STOP kapan saja untuk berhenti menerima pengingat.",
-    )
-    .await?;
+    let reminder_text = "Pengingat ramah melalui SiMona: proses pendaftaran SimInvest Anda masih menunggu dilanjutkan di aplikasi resmi. Balas STOP kapan saja untuk berhenti menerima pengingat.";
+    if conv.channel == "telegram_temporary" {
+        crate::actions::telegram::send_and_record_message(
+            &conv,
+            applicant.telegram_chat_id.as_deref().unwrap_or_default(),
+            "ai",
+            "reminder",
+            reminder_text,
+            Some("telegram-reminder".to_string()),
+            None,
+            None,
+        )
+        .await?;
+    } else {
+        send_template_message(
+            &conv,
+            &applicant.phone_simulated,
+            "siminvest_onboarding_reminder",
+            "id",
+            reminder_text,
+        )
+        .await?;
+    }
 
     let next_count = case.reminder_count + 1;
     update!(case {
@@ -983,4 +1016,33 @@ pub async fn send_reminder(
     .await?;
 
     Ok(Ok(case))
+}
+
+/// Automated sweep for proactive WhatsApp reminders respecting STOP, verifying hold, handoff pause, max 2, and 24h interval.
+pub async fn run_due_reminders(actor_id: Option<i64>) -> laravel::Result<(usize, usize)> {
+    let open_cases = RecoveryCase::query()
+        .filter(RecoveryCase::recovery_status.ne("resolved"))
+        .filter(RecoveryCase::recovery_status.ne("closed"))
+        .get()
+        .await?;
+
+    let mut sent = 0usize;
+    let mut skipped = 0usize;
+
+    for case in open_cases {
+        match send_reminder(case, actor_id).await? {
+            Ok(_) => sent += 1,
+            Err(_) => skipped += 1,
+        }
+    }
+
+    create!(AuditLog {
+        actor_id,
+        action: "reminders.batch_sweep_executed",
+        entity_type: "recovery_cases",
+        metadata: json!({ "sent": sent, "skipped": skipped }),
+    })
+    .await?;
+
+    Ok((sent, skipped))
 }

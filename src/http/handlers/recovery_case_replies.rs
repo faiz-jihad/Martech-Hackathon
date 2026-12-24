@@ -4,7 +4,8 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::actions::recovery::ensure_conversation;
-use crate::models::{AuditLog, Message, RecoveryCase, RecoveryIntervention, User};
+use crate::actions::telegram;
+use crate::models::{Applicant, AuditLog, Message, RecoveryCase, RecoveryIntervention, User};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -19,14 +20,30 @@ pub async fn store(
     Valid(input): Valid<AgentReplyInput>,
 ) -> laravel::Result<Redirect> {
     let conv = ensure_conversation(recovery_case.applicant_id, Some(recovery_case.id)).await?;
+    let trimmed = input.message.trim();
 
-    create!(Message {
-        conversation_id: conv.id,
-        sender_type: "agent",
-        message_type: "text",
-        message_content: input.message.trim(),
-    })
-    .await?;
+    if conv.channel == "telegram_temporary" {
+        let applicant = Applicant::find_or_fail(recovery_case.applicant_id).await?;
+        telegram::send_and_record_message(
+            &conv,
+            applicant.telegram_chat_id.as_deref().unwrap_or_default(),
+            "agent",
+            "text",
+            trimmed,
+            Some("human-agent-telegram".to_string()),
+            None,
+            None,
+        )
+        .await?;
+    } else {
+        create!(Message {
+            conversation_id: conv.id,
+            sender_type: "agent",
+            message_type: "text",
+            message_content: trimmed,
+        })
+        .await?;
+    }
 
     update!(recovery_case {
         recovery_status: "in_progress",

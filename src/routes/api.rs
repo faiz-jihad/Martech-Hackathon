@@ -11,7 +11,7 @@ use crate::actions::recovery::{
     EventContext, IngestOutcome, ingest_event, ingest_event_with_context,
 };
 use crate::config::services::Webhook;
-use crate::http::handlers::whatsapp_webhook;
+use crate::http::handlers::{telegram_webhook, whatsapp_webhook};
 use crate::models::Applicant;
 
 #[laravel::input]
@@ -97,6 +97,8 @@ pub fn routes(route: &mut Router) {
             "app": "TEMAN DAFTAR — Adaptive Onboarding Recovery Intelligence",
             "positioning": "Intelligence layer behind SiMona (prototype)",
             "whatsapp_mode": crate::actions::whatsapp::active_mode_label(),
+            "telegram_status": crate::actions::telegram::status_label(),
+            "telegram_mode": crate::actions::telegram::active_mode_label(),
         }))
     });
 
@@ -104,6 +106,11 @@ pub fn routes(route: &mut Router) {
     route.post("/webhooks/whatsapp", async |request: Request| {
         check_rate_limit("whatsapp_webhook", 120)?;
         whatsapp_webhook::receive(request).await
+    });
+
+    route.post("/webhooks/telegram", async |request: Request| {
+        check_rate_limit("telegram_webhook", 120)?;
+        telegram_webhook::receive(request).await
     });
 
     route.post("/events", async |request: Request| {

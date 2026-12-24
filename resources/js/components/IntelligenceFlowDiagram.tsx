@@ -1,35 +1,76 @@
-import {
-    ArrowRight,
-    Brain,
-    CheckCircle2,
-    GitBranch,
-    Headphones,
-    MessageCircle,
-    ShieldAlert,
-    TrendingUp,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Brain, CheckCircle2, GitBranch, Headphones, MessageCircle, ShieldAlert, TrendingUp } from 'lucide-react';
+import { type ComponentType, useState } from 'react';
 
 type DiagramTab = 'main' | 'predictive' | 'adaptive' | 'closed_loop';
+
+interface StepNode {
+    title: string;
+    sub: string;
+    icon: ComponentType<{ className?: string }>;
+    ring: string;
+}
 
 const TABS: Array<{ id: DiagramTab; label: string }> = [
     { id: 'main', label: 'Alur Utama' },
     { id: 'predictive', label: 'Prioritas Risiko' },
     { id: 'adaptive', label: 'Strategi Adaptif' },
-    { id: 'closed_loop', label: 'Closed-Loop & Handoff' },
+    { id: 'closed_loop', label: 'Closed-Loop' },
 ];
+
+const STEP_DATA: Record<DiagramTab, StepNode[]> = {
+    main: [
+        { title: 'Event Masuk', sub: 'SimInvest / Mock', icon: TrendingUp, ring: 'bg-[#f2f2f7] text-[#1c1c1e]' },
+        { title: 'Penilaian Risiko', sub: 'Baseline / ML', icon: Brain, ring: 'bg-[#5856d6]/12 text-[#5856d6]' },
+        { title: 'Strategi Adaptif', sub: 'Playbook + STOP', icon: GitBranch, ring: 'bg-[#ff9500]/14 text-[#d97706]' },
+        { title: 'Pesan WA', sub: 'Sandbox / SiMona', icon: MessageCircle, ring: 'bg-[#34c759]/14 text-[#1e8e3e]' },
+        { title: 'Handoff CS', sub: 'Kondisional', icon: Headphones, ring: 'bg-[#ff3b30]/12 text-[#ff3b30]' },
+        { title: 'Pelacakan Hasil', sub: 'Closed-Loop', icon: CheckCircle2, ring: 'bg-[#007aff]/12 text-[#007aff]' },
+    ],
+    predictive: [
+        { title: 'Gagal Berulang', sub: 'Bobot tinggi', icon: Brain, ring: 'bg-[#ff3b30]/12 text-[#ff3b30]' },
+        { title: 'Tahap e-KYC/KTP', sub: 'Bobot tinggi', icon: ShieldAlert, ring: 'bg-[#ff3b30]/12 text-[#ff3b30]' },
+        { title: 'Lama Tidak Aktif', sub: 'Bobot sedang', icon: TrendingUp, ring: 'bg-[#ff9500]/14 text-[#d97706]' },
+        { title: 'Durasi Tahap', sub: 'Bobot sedang', icon: GitBranch, ring: 'bg-[#ff9500]/14 text-[#d97706]' },
+        {
+            title: 'Riwayat Bantuan',
+            sub: 'Mitigasi risiko',
+            icon: CheckCircle2,
+            ring: 'bg-[#34c759]/14 text-[#1e8e3e]',
+        },
+    ],
+    adaptive: [
+        {
+            title: 'Cek Kepatuhan',
+            sub: 'STOP → tahan pesan',
+            icon: ShieldAlert,
+            ring: 'bg-[#ff3b30]/12 text-[#ff3b30]',
+        },
+        { title: 'Tahap 1', sub: 'Panduan kontekstual', icon: MessageCircle, ring: 'bg-[#007aff]/12 text-[#007aff]' },
+        { title: 'Tahap 2', sub: 'Panduan alternatif', icon: GitBranch, ring: 'bg-[#ff9500]/14 text-[#d97706]' },
+        { title: 'Tahap 3+', sub: 'Eskalasi petugas CS', icon: Headphones, ring: 'bg-[#ff3b30]/12 text-[#ff3b30]' },
+    ],
+    closed_loop: [
+        { title: 'Intervensi', sub: 'Pesan dikirim', icon: MessageCircle, ring: 'bg-[#007aff]/12 text-[#007aff]' },
+        { title: 'Respons', sub: 'Balasan pengguna', icon: TrendingUp, ring: 'bg-[#5856d6]/12 text-[#5856d6]' },
+        { title: 'Lanjut Daftar', sub: 'Pindah tahap', icon: GitBranch, ring: 'bg-[#ff9500]/14 text-[#d97706]' },
+        { title: 'Selesai', sub: 'Atribusi 7 hari', icon: CheckCircle2, ring: 'bg-[#34c759]/14 text-[#1e8e3e]' },
+    ],
+};
 
 export default function IntelligenceFlowDiagram() {
     const [tab, setTab] = useState<DiagramTab>('main');
+    const steps = STEP_DATA[tab];
 
     return (
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="ios-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-sm font-semibold text-slate-900">Arsitektur Visual Sistem</h2>
-                    <p className="text-[11px] text-slate-500">Diagram interaktif tanpa paragraf panjang</p>
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                        Arsitektur Visual Sistem
+                    </h2>
+                    <p className="text-[11px] text-[#8e8e93]">Alur kerja bertahap</p>
                 </div>
-                <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1" role="tablist">
+                <div className="flex flex-wrap gap-1 rounded-full bg-[#f2f2f7] p-1" role="tablist">
                     {TABS.map((t) => (
                         <button
                             key={t.id}
@@ -37,10 +78,10 @@ export default function IntelligenceFlowDiagram() {
                             role="tab"
                             aria-selected={tab === t.id}
                             onClick={() => setTab(t.id)}
-                            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                            className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
                                 tab === t.id
-                                    ? 'bg-white text-slate-900 shadow-xs'
-                                    : 'text-slate-600 hover:text-slate-900'
+                                    ? 'bg-white text-[#1c1c1e] shadow-xs'
+                                    : 'text-[#636366] hover:text-[#1c1c1e]'
                             }`}
                         >
                             {t.label}
@@ -49,141 +90,46 @@ export default function IntelligenceFlowDiagram() {
                 </div>
             </div>
 
-            {tab === 'main' ? (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 overflow-x-auto pb-1">
-                    {[
-                        {
-                            label: 'Event Masuk',
-                            sub: 'SimInvest / Mock',
-                            icon: TrendingUp,
-                            tone: 'bg-slate-100 text-slate-700',
-                        },
-                        {
-                            label: 'Penilaian Risiko',
-                            sub: 'Baseline / ML',
-                            icon: Brain,
-                            tone: 'bg-indigo-50 text-indigo-700',
-                        },
-                        {
-                            label: 'Strategi Adaptif',
-                            sub: 'Playbook + STOP',
-                            icon: GitBranch,
-                            tone: 'bg-amber-50 text-amber-800',
-                        },
-                        {
-                            label: 'Pesan WA',
-                            sub: 'Sandbox / SiMona',
-                            icon: MessageCircle,
-                            tone: 'bg-emerald-50 text-emerald-700',
-                        },
-                        {
-                            label: 'Handoff CS',
-                            sub: 'Kondisional',
-                            icon: Headphones,
-                            tone: 'bg-orange-50 text-orange-700',
-                        },
-                        {
-                            label: 'Pelacakan Hasil',
-                            sub: 'Closed-Loop',
-                            icon: CheckCircle2,
-                            tone: 'bg-blue-50 text-blue-700',
-                        },
-                    ].map((node, i, arr) => {
-                        const Icon = node.icon;
+            {/* Clean iOS Connected Stepper */}
+            <div className="mt-6 overflow-x-auto pb-1">
+                <ol
+                    className="relative grid min-w-[540px] gap-2"
+                    style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+                >
+                    {/* Connecting hairline track behind icons */}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-[21px] right-[8%] left-[8%] h-[2px] rounded-full bg-black/[0.07]"
+                    />
+
+                    {steps.map((step, idx) => {
+                        const Icon = step.icon;
                         return (
-                            <div key={node.label} className="flex items-center gap-2">
-                                <div
-                                    className={`min-w-[118px] rounded-xl border border-slate-200/80 px-3 py-2.5 ${node.tone}`}
-                                >
-                                    <Icon className="h-4 w-4" />
-                                    <p className="mt-1.5 text-xs font-semibold">{node.label}</p>
-                                    <p className="text-[10px] opacity-80">{node.sub}</p>
+                            <li key={step.title} className="relative flex flex-col items-center px-1 text-center">
+                                <div className="relative">
+                                    <div
+                                        className={`flex h-11 w-11 items-center justify-center rounded-full ring-4 ring-white ${step.ring}`}
+                                    >
+                                        <Icon className="h-[18px] w-[18px]" />
+                                    </div>
+                                    <span className="tabular-nums absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#1c1c1e] text-[9px] font-bold text-white ring-2 ring-white">
+                                        {idx + 1}
+                                    </span>
                                 </div>
-                                {i < arr.length - 1 ? <ArrowRight className="h-4 w-4 shrink-0 text-slate-300" /> : null}
-                            </div>
+                                <p className="mt-3 text-[12px] font-semibold tracking-[-0.01em] text-[#1c1c1e]">
+                                    {step.title}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-[#8e8e93]">{step.sub}</p>
+                            </li>
                         );
                     })}
-                </div>
-            ) : null}
-
-            {tab === 'predictive' ? (
-                <div className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                    {[
-                        { label: 'Gagal Berulang', weight: 'Tinggi', cls: 'border-red-200 bg-red-50 text-red-800' },
-                        { label: 'Tahap e-KYC/KTP', weight: 'Tinggi', cls: 'border-red-200 bg-red-50 text-red-800' },
-                        {
-                            label: 'Lama Tidak Aktif',
-                            weight: 'Sedang',
-                            cls: 'border-amber-200 bg-amber-50 text-amber-800',
-                        },
-                        {
-                            label: 'Durasi di Tahap',
-                            weight: 'Sedang',
-                            cls: 'border-amber-200 bg-amber-50 text-amber-800',
-                        },
-                        {
-                            label: 'Jeda Tahap Lalu',
-                            weight: 'Rendah',
-                            cls: 'border-slate-200 bg-slate-50 text-slate-700',
-                        },
-                        {
-                            label: 'Riwayat Bantuan',
-                            weight: 'Mitigasi',
-                            cls: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-                        },
-                    ].map((f) => (
-                        <div key={f.label} className={`rounded-lg border px-3 py-2.5 ${f.cls}`}>
-                            <p className="text-[10px] font-semibold uppercase tracking-wide opacity-75">{f.weight}</p>
-                            <p className="mt-1 text-xs font-semibold">{f.label}</p>
-                        </div>
-                    ))}
-                </div>
-            ) : null}
-
-            {tab === 'adaptive' ? (
-                <div className="mt-5 grid gap-3 md:grid-cols-4">
-                    <div className="rounded-xl border border-red-200 bg-red-50 p-3">
-                        <div className="flex items-center gap-1.5 text-red-700">
-                            <ShieldAlert className="h-4 w-4" />
-                            <span className="text-xs font-semibold">Cek Kepatuhan</span>
-                        </div>
-                        <p className="mt-1.5 text-[11px] text-red-900">STOP / Tanpa Izin → Tahan Pesan</p>
-                    </div>
-                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
-                        <p className="text-xs font-semibold text-blue-800">Tahap 1</p>
-                        <p className="mt-1.5 text-[11px] text-blue-900">Panduan sederhana kontekstual</p>
-                    </div>
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                        <p className="text-xs font-semibold text-amber-800">Tahap 2</p>
-                        <p className="mt-1.5 text-[11px] text-amber-900">Panduan alternatif (bukan ulang)</p>
-                    </div>
-                    <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
-                        <p className="text-xs font-semibold text-orange-800">Tahap 3+</p>
-                        <p className="mt-1.5 text-[11px] text-orange-900">Eskalasi langsung ke petugas CS</p>
-                    </div>
-                </div>
-            ) : null}
+                </ol>
+            </div>
 
             {tab === 'closed_loop' ? (
-                <div className="mt-5 flex flex-wrap items-center gap-2">
-                    {[
-                        'Intervensi Dikirim',
-                        'Pengguna Merespons',
-                        'Lanjut Pendaftaran',
-                        'Onboarding Selesai',
-                        'Evaluasi Last-Touch (7 hari)',
-                    ].map((step, i, arr) => (
-                        <div key={step} className="flex items-center gap-2">
-                            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800">
-                                {step}
-                            </span>
-                            {i < arr.length - 1 ? <ArrowRight className="h-3.5 w-3.5 text-slate-300" /> : null}
-                        </div>
-                    ))}
-                    <span className="ml-auto rounded-full bg-orange-50 px-3 py-1.5 text-[11px] font-medium text-orange-800 ring-1 ring-orange-200">
-                        AI berhenti otomatis saat CS mengambil alih
-                    </span>
-                </div>
+                <p className="mt-4 rounded-[12px] bg-[#ff9500]/10 px-3.5 py-2 text-center text-[11px] font-medium text-[#8a4d00]">
+                    AI berhenti otomatis saat CS mengambil alih percakapan
+                </p>
             ) : null}
         </div>
     );

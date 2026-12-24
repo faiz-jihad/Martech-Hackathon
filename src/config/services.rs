@@ -43,3 +43,17 @@ pub struct WhatsApp {
     #[env("WHATSAPP_API_VERSION")]
     pub api_version: Option<String>,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Telegram {
+    #[env("TELEGRAM_ENABLED")]
+    pub enabled: Option<String>,
+    #[env("TELEGRAM_BOT_TOKEN")]
+    pub bot_token: Option<String>,
+    #[env("TELEGRAM_MODE")]
+    pub mode: Option<String>,
+    #[env("TELEGRAM_WEBHOOK_SECRET")]
+    pub webhook_secret: Option<String>,
+    #[env("TELEGRAM_API_BASE")]
+    pub api_base: Option<String>,
+}

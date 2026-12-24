@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, Clock, Headphones, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CheckCircle2, Clock, Headphones, Users } from 'lucide-react';
 import {
     Bar,
     BarChart,
@@ -36,6 +36,7 @@ interface DashboardProps {
         needHelp: number;
         needStaff: number;
         resolvedCases: number;
+        completedTotal: number;
         completedAfterHelp: number;
         activatedTotal: number;
     };
@@ -47,119 +48,154 @@ interface DashboardProps {
 }
 
 function priorityStyle(tier: string) {
-    if (tier === 'high') return 'bg-red-50 text-red-700 ring-red-200';
-    if (tier === 'medium') return 'bg-amber-50 text-amber-800 ring-amber-200';
-    return 'bg-slate-100 text-slate-600 ring-slate-200';
+    if (tier === 'high') return 'bg-[#ff3b30]/10 text-[#d70015]';
+    if (tier === 'medium') return 'bg-[#ff9500]/15 text-[#9a5700]';
+    return 'bg-[#8e8e93]/15 text-[#48484a]';
 }
 
 export default function Dashboard({ kpis, priorityCases, funnel, byIssue, byPriority, trend }: DashboardProps) {
     const maxFunnel = Math.max(...funnel.map((f) => f.count), 1);
     const totalPriority = byPriority.reduce((acc, p) => acc + p.count, 0);
-
-    const cards = [
-        {
-            label: 'Total Pendaftar',
-            value: kpis.totalApplicants,
-            sub: 'Simulasi',
-            icon: Users,
-            tone: 'bg-slate-100 text-slate-700',
-        },
-        {
-            label: 'Perlu Perhatian',
-            value: kpis.needHelp,
-            sub: 'Kasus aktif',
-            icon: Clock,
-            tone: 'bg-amber-100 text-amber-700',
-        },
-        {
-            label: 'Perlu Petugas',
-            value: kpis.needStaff,
-            sub: 'Eskalasi CS',
-            icon: Headphones,
-            tone: 'bg-orange-100 text-orange-700',
-        },
-        {
-            label: 'Onboarding Selesai',
-            value: kpis.completedAfterHelp,
-            sub: `${kpis.activatedTotal} akun aktif`,
-            icon: CheckCircle2,
-            tone: 'bg-emerald-100 text-emerald-700',
-        },
-    ];
+    const completedDisplay = kpis.completedTotal ?? kpis.completedAfterHelp;
+    const completionPct = kpis.totalApplicants > 0 ? Math.round((completedDisplay / kpis.totalApplicants) * 100) : 0;
 
     return (
         <AppLayout
             title="Ringkasan"
-            subtitle="Executive Overview — kondisi pendaftaran & prioritas aksi"
+            subtitle="Kondisi pendaftaran & prioritas aksi"
             actions={
                 <Link
                     href="/recovery-cases"
-                    className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                    className="inline-flex min-h-[38px] items-center rounded-full bg-[#ff3b30] px-4 py-1.5 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#d70015] active:scale-[0.97]"
                 >
-                    Lihat Kasus Recovery
+                    Kasus Recovery
                 </Link>
             }
         >
             <Head title="Ringkasan — TEMAN DAFTAR" />
 
-            {/* Row 1: 4 KPI Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {cards.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                        <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <p className="text-xs font-medium text-slate-500">{card.label}</p>
-                                    <p className="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900">
-                                        {card.value}
-                                    </p>
-                                    <p className="mt-1 text-[11px] text-slate-400">{card.sub}</p>
-                                </div>
-                                <div className={`rounded-lg p-2.5 ${card.tone}`}>
-                                    <Icon className="h-5 w-5" />
-                                </div>
+            {/* iOS Bento Grid */}
+            <div className="grid gap-4 lg:grid-cols-12">
+                {/* Hero Tile: Onboarding Selesai */}
+                <section className="flex flex-col justify-between rounded-[22px] bg-[#1c1c1e] p-5 text-white shadow-sm lg:col-span-5">
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white/85">
+                                <CheckCircle2 className="h-3.5 w-3.5 text-[#30d158]" />
+                                Onboarding Selesai
+                            </span>
+                            <p className="tabular-nums mt-3 text-[40px] leading-none font-bold tracking-[-0.03em]">
+                                {completedDisplay}
+                            </p>
+                        </div>
+                        <Link
+                            href="/analytics"
+                            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white/85 transition-all hover:bg-white/20 active:scale-95"
+                            aria-label="Buka Laporan"
+                        >
+                            <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                    </div>
+                    <div className="mt-5">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-white/70">
+                            <span className="tabular-nums">
+                                {completionPct}% dari pendaftar · {kpis.completedAfterHelp} pasca bantuan
+                            </span>
+                            <span className="tabular-nums rounded-full bg-[#30d158]/20 px-2.5 py-0.5 font-semibold text-[#30d158]">
+                                {kpis.activatedTotal} akun aktif
+                            </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                            <div
+                                className="h-full rounded-full bg-[#30d158] transition-[width] duration-300"
+                                style={{ width: `${completionPct}%` }}
+                            />
+                        </div>
+                    </div>
+                </section>
+
+                {/* 3 Grouped iOS KPI Tiles */}
+                <div className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+                    <div className="ios-card flex flex-col justify-between p-5">
+                        <div className="flex items-center justify-between">
+                            <p className="text-[12px] font-medium text-[#636366]">Total Pendaftar</p>
+                            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#007aff]/10 text-[#007aff]">
+                                <Users className="h-4 w-4" strokeWidth={2} />
                             </div>
                         </div>
-                    );
-                })}
-            </div>
+                        <div className="mt-4">
+                            <p className="tabular-nums text-[32px] leading-none font-bold tracking-[-0.025em] text-[#1c1c1e]">
+                                {kpis.totalApplicants}
+                            </p>
+                            <p className="mt-1.5 text-[11px] text-[#8e8e93]">Simulasi lokal</p>
+                        </div>
+                    </div>
 
-            {/* Row 2: Funnel & Recovery Trend */}
-            <div className="mt-5 grid gap-5 lg:grid-cols-12">
-                <section
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6"
-                    aria-label="Funnel Onboarding"
-                >
+                    <div className="ios-card flex flex-col justify-between p-5">
+                        <div className="flex items-center justify-between">
+                            <p className="text-[12px] font-medium text-[#636366]">Perlu Perhatian</p>
+                            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#ff9500]/12 text-[#ff9500]">
+                                <Clock className="h-4 w-4" strokeWidth={2} />
+                            </div>
+                        </div>
+                        <div className="mt-4">
+                            <p className="tabular-nums text-[32px] leading-none font-bold tracking-[-0.025em] text-[#1c1c1e]">
+                                {kpis.needHelp}
+                            </p>
+                            <p className="mt-1.5 text-[11px] text-[#9a5700]">Kasus aktif</p>
+                        </div>
+                    </div>
+
+                    <div className="ios-card flex flex-col justify-between p-5">
+                        <div className="flex items-center justify-between">
+                            <p className="text-[12px] font-medium text-[#636366]">Perlu Petugas</p>
+                            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#ff3b30]/10 text-[#ff3b30]">
+                                <Headphones className="h-4 w-4" strokeWidth={2} />
+                            </div>
+                        </div>
+                        <div className="mt-4">
+                            <p className="tabular-nums text-[32px] leading-none font-bold tracking-[-0.025em] text-[#1c1c1e]">
+                                {kpis.needStaff}
+                            </p>
+                            <p className="mt-1.5 text-[11px] text-[#d70015]">Eskalasi CS</p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Funnel Onboarding */}
+                <section className="ios-card p-5 lg:col-span-5" aria-label="Funnel Onboarding">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-semibold text-slate-900">Funnel Onboarding</h2>
-                        <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                            Funnel Onboarding
+                        </h2>
+                        <span className="rounded-full bg-[#ff9500]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#9a5700]">
                             SIMULATION
                         </span>
                     </div>
-                    <div className="mt-4 space-y-2.5">
+                    <div className="mt-4 space-y-3">
                         {funnel.map((step, idx) => {
-                            const widthPct =
-                                step.count > 0 ? Math.max(8, Math.round((step.count / maxFunnel) * 100)) : 0;
+                            const pct = Math.round((step.count / maxFunnel) * 100);
+                            const widthPct = step.count > 0 ? Math.max(8, pct) : 0;
                             const isActivated = idx === funnel.length - 1;
                             const isCompleted = idx === funnel.length - 2;
                             return (
-                                <div key={step.label} className="grid grid-cols-12 items-center gap-2 text-xs">
-                                    <span className="col-span-5 truncate font-medium text-slate-700">{step.label}</span>
-                                    <div className="col-span-5 h-5 overflow-hidden rounded-md bg-slate-100">
+                                <div key={step.label} className="grid grid-cols-12 items-center gap-2 text-[12px]">
+                                    <span className="col-span-4 truncate font-medium text-[#3a3a3c]">{step.label}</span>
+                                    <div className="col-span-5 h-4 overflow-hidden rounded-full bg-[#f2f2f7]">
                                         <div
-                                            className={`h-full rounded-md transition-all ${
+                                            className={`h-full rounded-full transition-[width] duration-300 ${
                                                 isActivated
-                                                    ? 'bg-emerald-600'
+                                                    ? 'bg-[#34c759]'
                                                     : isCompleted
-                                                      ? 'bg-blue-600'
-                                                      : 'bg-red-600/85'
+                                                      ? 'bg-[#007aff]'
+                                                      : 'bg-[#ff3b30]/85'
                                             }`}
                                             style={{ width: `${widthPct}%` }}
                                         />
                                     </div>
-                                    <span className="col-span-2 text-right font-semibold text-slate-900">
+                                    <span className="tabular-nums col-span-3 text-right font-semibold text-[#1c1c1e]">
                                         {step.count}
+                                        <span className="ml-1.5 text-[10.5px] font-normal text-[#8e8e93]">{pct}%</span>
                                     </span>
                                 </div>
                             );
@@ -167,37 +203,111 @@ export default function Dashboard({ kpis, priorityCases, funnel, byIssue, byPrio
                     </div>
                 </section>
 
-                <section
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6"
-                    aria-label="Tren Recovery"
-                >
-                    <h2 className="text-sm font-semibold text-slate-900">Tren Recovery</h2>
-                    <div className="mt-3 h-48">
+                {/* Tren Recovery */}
+                <section className="ios-card p-5 lg:col-span-7" aria-label="Tren Recovery">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">Tren Recovery</h2>
+                        <div className="flex items-center gap-3 text-[11px] font-medium text-[#636366]">
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-[#ff3b30]" />
+                                Baru
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-[#34c759]" />
+                                Selesai
+                            </span>
+                        </div>
+                    </div>
+                    <div className="mt-3 h-52">
                         {trend.length === 0 ? (
-                            <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                            <div className="flex h-full items-center justify-center rounded-[14px] bg-[#f2f2f7] text-[12px] text-[#8e8e93]">
                                 Belum ada data tren harian.
                             </div>
+                        ) : trend.length < 2 ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={trend} barGap={14}>
+                                    <CartesianGrid
+                                        vertical={false}
+                                        strokeDasharray="3 3"
+                                        stroke="rgba(60,60,67,0.08)"
+                                    />
+                                    <XAxis
+                                        dataKey="date"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 11, fill: '#636366' }}
+                                    />
+                                    <YAxis
+                                        allowDecimals={false}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 10, fill: '#8e8e93' }}
+                                    />
+                                    <Tooltip
+                                        cursor={{ fill: 'rgba(60,60,67,0.04)' }}
+                                        contentStyle={{
+                                            borderRadius: 14,
+                                            border: '1px solid rgba(60,60,67,0.1)',
+                                            fontSize: 12,
+                                        }}
+                                    />
+                                    <Bar
+                                        dataKey="opened"
+                                        name="Kasus Baru"
+                                        fill="#ff3b30"
+                                        barSize={44}
+                                        radius={[10, 10, 0, 0]}
+                                    />
+                                    <Bar
+                                        dataKey="resolved"
+                                        name="Selesai"
+                                        fill="#34c759"
+                                        barSize={44}
+                                        radius={[10, 10, 0, 0]}
+                                    />
+                                </BarChart>
+                            </ResponsiveContainer>
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={trend}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#64748b' }} />
-                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
-                                    <Tooltip />
+                                    <CartesianGrid
+                                        vertical={false}
+                                        strokeDasharray="3 3"
+                                        stroke="rgba(60,60,67,0.08)"
+                                    />
+                                    <XAxis
+                                        dataKey="date"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 10, fill: '#8e8e93' }}
+                                    />
+                                    <YAxis
+                                        allowDecimals={false}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 10, fill: '#8e8e93' }}
+                                    />
+                                    <Tooltip
+                                        contentStyle={{
+                                            borderRadius: 14,
+                                            border: '1px solid rgba(60,60,67,0.1)',
+                                            fontSize: 12,
+                                        }}
+                                    />
                                     <Line
                                         type="monotone"
                                         dataKey="opened"
                                         name="Kasus Baru"
-                                        stroke="#dc2626"
-                                        strokeWidth={2}
+                                        stroke="#ff3b30"
+                                        strokeWidth={2.5}
                                         dot={{ r: 3 }}
                                     />
                                     <Line
                                         type="monotone"
                                         dataKey="resolved"
                                         name="Selesai"
-                                        stroke="#16a34a"
-                                        strokeWidth={2}
+                                        stroke="#34c759"
+                                        strokeWidth={2.5}
                                         dot={{ r: 3 }}
                                     />
                                 </LineChart>
@@ -205,44 +315,133 @@ export default function Dashboard({ kpis, priorityCases, funnel, byIssue, byPrio
                         )}
                     </div>
                 </section>
-            </div>
 
-            {/* Row 3: Top Issues Bar (Drill-down) & Priority Donut */}
-            <div className="mt-5 grid gap-5 lg:grid-cols-12">
-                <section
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7"
-                    aria-label="Kendala Paling Sering"
-                >
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-semibold text-slate-900">Kendala Terbanyak</h2>
-                        <span className="text-[11px] text-slate-400">Klik bar untuk filter kasus</span>
+                {/* Distribusi Prioritas */}
+                <section className="ios-card p-5 lg:col-span-4" aria-label="Distribusi Prioritas">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                        Distribusi Prioritas
+                    </h2>
+                    <div className="mt-2 grid grid-cols-12 items-center gap-2">
+                        <div className="relative col-span-7 h-44">
+                            {totalPriority === 0 ? (
+                                <div className="flex h-full items-center justify-center text-[12px] text-[#8e8e93]">
+                                    Kosong
+                                </div>
+                            ) : (
+                                <>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <PieChart>
+                                            <Pie
+                                                data={byPriority}
+                                                dataKey="count"
+                                                nameKey="label"
+                                                innerRadius={48}
+                                                outerRadius={68}
+                                                paddingAngle={4}
+                                                strokeWidth={0}
+                                            >
+                                                {byPriority.map((p) => (
+                                                    <Cell
+                                                        key={p.label}
+                                                        fill={
+                                                            p.label === 'Tinggi'
+                                                                ? '#ff3b30'
+                                                                : p.label === 'Sedang'
+                                                                  ? '#ff9500'
+                                                                  : '#8e8e93'
+                                                        }
+                                                    />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip
+                                                contentStyle={{
+                                                    borderRadius: 14,
+                                                    border: '1px solid rgba(60,60,67,0.1)',
+                                                    fontSize: 12,
+                                                }}
+                                            />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                                        <span className="tabular-nums text-[22px] leading-none font-bold text-[#1c1c1e]">
+                                            {totalPriority}
+                                        </span>
+                                        <span className="mt-0.5 text-[10px] font-medium text-[#8e8e93]">kasus</span>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                        <ul className="col-span-5 space-y-2.5 text-[12px]">
+                            {byPriority.map((p) => {
+                                const dotColor =
+                                    p.label === 'Tinggi' ? '#ff3b30' : p.label === 'Sedang' ? '#ff9500' : '#8e8e93';
+                                return (
+                                    <li key={p.label} className="flex items-center justify-between">
+                                        <span className="flex items-center gap-1.5 text-[#3a3a3c]">
+                                            <span
+                                                className="h-2.5 w-2.5 rounded-full"
+                                                style={{ backgroundColor: dotColor }}
+                                            />
+                                            {p.label}
+                                        </span>
+                                        <span className="tabular-nums font-semibold text-[#1c1c1e]">{p.count}</span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     </div>
-                    <div className="mt-3 h-48">
+                </section>
+
+                {/* Kendala Terbanyak Drill-down */}
+                <section className="ios-card p-5 lg:col-span-8" aria-label="Kendala Paling Sering">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                            Kendala Terbanyak
+                        </h2>
+                        <span className="text-[11px] text-[#8e8e93]">Ketuk bar untuk filter kasus</span>
+                    </div>
+                    <div className="mt-3 h-44">
                         {byIssue.length === 0 ? (
-                            <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                            <div className="flex h-full items-center justify-center rounded-[14px] bg-[#f2f2f7] text-[12px] text-[#8e8e93]">
                                 Belum ada data kendala.
                             </div>
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={byIssue} layout="vertical" margin={{ left: 16 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                                <BarChart data={byIssue} layout="vertical" margin={{ left: 4, right: 16 }}>
+                                    <CartesianGrid
+                                        horizontal={false}
+                                        strokeDasharray="3 3"
+                                        stroke="rgba(60,60,67,0.08)"
+                                    />
                                     <XAxis
                                         type="number"
                                         allowDecimals={false}
-                                        tick={{ fontSize: 10, fill: '#64748b' }}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 10, fill: '#8e8e93' }}
                                     />
                                     <YAxis
                                         type="category"
                                         dataKey="label"
-                                        width={110}
-                                        tick={{ fontSize: 11, fill: '#334155' }}
+                                        width={126}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 12, fill: '#3a3a3c' }}
                                     />
-                                    <Tooltip />
+                                    <Tooltip
+                                        cursor={{ fill: 'rgba(60,60,67,0.04)' }}
+                                        contentStyle={{
+                                            borderRadius: 14,
+                                            border: '1px solid rgba(60,60,67,0.1)',
+                                            fontSize: 12,
+                                        }}
+                                    />
                                     <Bar
                                         dataKey="count"
                                         name="Kasus"
-                                        fill="#dc2626"
-                                        radius={[0, 6, 6, 0]}
+                                        fill="#ff3b30"
+                                        barSize={22}
+                                        radius={[0, 8, 8, 0]}
                                         cursor="pointer"
                                         onClick={(entry) => {
                                             const cat = (entry?.payload as { category?: string } | undefined)?.category;
@@ -257,144 +456,100 @@ export default function Dashboard({ kpis, priorityCases, funnel, byIssue, byPrio
                     </div>
                 </section>
 
-                <section
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5"
-                    aria-label="Distribusi Prioritas"
-                >
-                    <h2 className="text-sm font-semibold text-slate-900">Distribusi Prioritas</h2>
-                    <div className="mt-2 grid grid-cols-12 items-center gap-2">
-                        <div className="col-span-7 h-44">
-                            {totalPriority === 0 ? (
-                                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                                    Kosong
-                                </div>
-                            ) : (
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <PieChart>
-                                        <Pie
-                                            data={byPriority}
-                                            dataKey="count"
-                                            nameKey="label"
-                                            innerRadius={42}
-                                            outerRadius={66}
-                                            paddingAngle={3}
-                                        >
-                                            {byPriority.map((p) => (
-                                                <Cell key={p.label} fill={p.color} />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                            )}
-                        </div>
-                        <ul className="col-span-5 space-y-2 text-xs">
-                            {byPriority.map((p) => (
-                                <li key={p.label} className="flex items-center justify-between">
-                                    <span className="flex items-center gap-1.5 text-slate-700">
-                                        <span
-                                            className="h-2.5 w-2.5 rounded-full"
-                                            style={{ backgroundColor: p.color }}
-                                        />
-                                        {p.label}
+                {/* iOS Grouped List / Action Queue */}
+                <section className="ios-card overflow-hidden lg:col-span-12">
+                    <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-4">
+                        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#1c1c1e]">
+                            Antrean Prioritas
+                        </h2>
+                        <Link
+                            href="/recovery-cases"
+                            className="inline-flex items-center gap-1 text-[13px] font-medium text-[#007aff] hover:opacity-75"
+                        >
+                            Lihat Semua
+                            <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                    </div>
+                    <div className="divide-y divide-black/[0.06] md:hidden">
+                        {priorityCases.map((item) => (
+                            <div key={item.id} className="px-5 py-3.5 text-[13px]">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-semibold text-[#1c1c1e]">{item.masked_id}</span>
+                                    <span
+                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${priorityStyle(item.risk_tier)}`}
+                                    >
+                                        {item.priority_label}
                                     </span>
-                                    <span className="font-semibold text-slate-900">{p.count}</span>
-                                </li>
-                            ))}
-                        </ul>
+                                </div>
+                                <p className="mt-1 text-[12px] text-[#636366]">
+                                    {item.stage_label} · {item.issue_label}
+                                </p>
+                                <p className="mt-1 text-[12px] text-[#8e8e93]">{item.next_action_label}</p>
+                                <Link
+                                    href={`/recovery-cases/${item.id}`}
+                                    className="mt-2 inline-block text-[13px] font-medium text-[#007aff]"
+                                >
+                                    Tangani →
+                                </Link>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="hidden overflow-x-auto md:block">
+                        <table className="w-full text-left text-[13px]">
+                            <thead className="bg-[#f9f9fb] text-[11px] font-semibold text-[#8e8e93] uppercase">
+                                <tr>
+                                    <th className="px-5 py-2.5">Pengguna</th>
+                                    <th className="px-5 py-2.5">Tahap</th>
+                                    <th className="px-5 py-2.5">Kendala</th>
+                                    <th className="px-5 py-2.5">Prioritas</th>
+                                    <th className="px-5 py-2.5">Saran Tindakan</th>
+                                    <th className="px-5 py-2.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-black/[0.05]">
+                                {priorityCases.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="px-5 py-8 text-center text-[#8e8e93]">
+                                            Tidak ada kasus prioritas saat ini.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    priorityCases.map((item) => (
+                                        <tr key={item.id} className="transition-colors hover:bg-[#f2f2f7]/60">
+                                            <td className="px-5 py-3.5 font-semibold text-[#1c1c1e]">
+                                                {item.masked_id}
+                                            </td>
+                                            <td className="px-5 py-3.5 text-[#3a3a3c]">{item.stage_label}</td>
+                                            <td className="px-5 py-3.5 text-[#3a3a3c]">{item.issue_label}</td>
+                                            <td className="px-5 py-3.5">
+                                                <span
+                                                    className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${priorityStyle(item.risk_tier)}`}
+                                                >
+                                                    {item.priority_label}
+                                                </span>
+                                                <span className="ml-2 hidden text-[11px] text-[#8e8e93] xl:inline">
+                                                    {item.priority_reason}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5 font-medium text-[#1c1c1e]">
+                                                {item.next_action_label}
+                                            </td>
+                                            <td className="px-5 py-3.5 text-right">
+                                                <Link
+                                                    href={`/recovery-cases/${item.id}`}
+                                                    className="inline-flex min-h-[32px] items-center rounded-full bg-[#007aff]/10 px-3.5 py-1 text-[12px] font-semibold text-[#007aff] transition-all hover:bg-[#007aff]/20 active:scale-95"
+                                                >
+                                                    Tangani
+                                                </Link>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
                     </div>
                 </section>
             </div>
-
-            {/* Row 4: Compact Action Queue */}
-            <section className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-                    <h2 className="text-sm font-semibold text-slate-900">Antrean Prioritas Penanganan</h2>
-                    <Link
-                        href="/recovery-cases"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700"
-                    >
-                        Semua Kasus
-                        <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                </div>
-                <div className="divide-y divide-slate-100 md:hidden">
-                    {priorityCases.map((item) => (
-                        <div key={item.id} className="p-4 text-xs">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-slate-900">{item.masked_id}</span>
-                                <span
-                                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${priorityStyle(item.risk_tier)}`}
-                                >
-                                    {item.priority_label}
-                                </span>
-                            </div>
-                            <p className="mt-1 text-slate-600">
-                                {item.stage_label} · {item.issue_label}
-                            </p>
-                            <p className="mt-1 text-slate-500">{item.next_action_label}</p>
-                            <Link
-                                href={`/recovery-cases/${item.id}`}
-                                className="mt-2 inline-block font-medium text-red-600"
-                            >
-                                Tangani →
-                            </Link>
-                        </div>
-                    ))}
-                </div>
-                <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 font-medium text-slate-500">
-                            <tr>
-                                <th className="px-5 py-2.5">ID Pengguna</th>
-                                <th className="px-5 py-2.5">Tahap</th>
-                                <th className="px-5 py-2.5">Kendala</th>
-                                <th className="px-5 py-2.5">Prioritas</th>
-                                <th className="px-5 py-2.5">Saran Tindakan</th>
-                                <th className="px-5 py-2.5 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {priorityCases.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="px-5 py-8 text-center text-slate-400">
-                                        Tidak ada kasus prioritas saat ini.
-                                    </td>
-                                </tr>
-                            ) : (
-                                priorityCases.map((item) => (
-                                    <tr key={item.id} className="hover:bg-slate-50/70">
-                                        <td className="px-5 py-3 font-medium text-slate-900">{item.masked_id}</td>
-                                        <td className="px-5 py-3 text-slate-600">{item.stage_label}</td>
-                                        <td className="px-5 py-3 text-slate-600">{item.issue_label}</td>
-                                        <td className="px-5 py-3">
-                                            <span
-                                                className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${priorityStyle(item.risk_tier)}`}
-                                            >
-                                                {item.priority_label}
-                                            </span>
-                                            <span className="ml-2 hidden text-[11px] text-slate-400 xl:inline">
-                                                {item.priority_reason}
-                                            </span>
-                                        </td>
-                                        <td className="px-5 py-3 font-medium text-slate-800">
-                                            {item.next_action_label}
-                                        </td>
-                                        <td className="px-5 py-3 text-right">
-                                            <Link
-                                                href={`/recovery-cases/${item.id}`}
-                                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-red-300 hover:text-red-700"
-                                            >
-                                                Tangani
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
         </AppLayout>
     );
 }

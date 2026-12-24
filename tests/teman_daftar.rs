@@ -1380,3 +1380,126 @@ async fn business_impact_center_enforces_admin_rbac(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test]
+async fn automated_reminder_sweep_sends_due_and_skips_handoff_or_stop(
+    app: Application,
+) -> laravel::Result<()> {
+    let cs = User::factory().create().await?;
+    let admin = User::factory().admin().create().await?;
+
+    // Eligible applicant
+    let a_ok = Applicant::factory().create().await?;
+    let c_ok = create!(RecoveryCase {
+        applicant_id: a_ok.id,
+        issue_category: "ekyc",
+        issue_reason: "Selfie gagal",
+        recovery_status: "ai_assistance",
+        reminder_count: 0,
+        risk_tier: "high",
+        scoring_source: "rule_fallback",
+        failed_attempts: 1,
+    })
+    .await?;
+
+    // Revoked consent applicant (must be skipped)
+    let a_stop = Applicant::factory().consent_revoked().create().await?;
+    let _c_stop = create!(RecoveryCase {
+        applicant_id: a_stop.id,
+        issue_category: "ekyc",
+        issue_reason: "Selfie gagal",
+        recovery_status: "pending_recovery",
+        reminder_count: 0,
+        risk_tier: "high",
+        scoring_source: "rule_fallback",
+        failed_attempts: 1,
+    })
+    .await?;
+
+    // Case in human_handoff (must be skipped while CS handles)
+    let a_handoff = Applicant::factory().create().await?;
+    let _c_handoff = create!(RecoveryCase {
+        applicant_id: a_handoff.id,
+        issue_category: "ekyc",
+        issue_reason: "Selfie gagal",
+        recovery_status: "human_handoff",
+        reminder_count: 0,
+        risk_tier: "high",
+        scoring_source: "rule_fallback",
+        failed_attempts: 2,
+    })
+    .await?;
+
+    // CS forbidden from running global sweep
+    app.post("/settings/run-reminders")
+        .acting_as(&cs)
+        .await
+        .assert_status(403);
+
+    // First sweep: 1 sent, 2 skipped
+    let (sent, skipped) = app::actions::recovery::run_due_reminders(Some(admin.id)).await?;
+    assert_eq!(sent, 1);
+    assert_eq!(skipped, 2);
+
+    let refreshed = RecoveryCase::find_or_fail(c_ok.id).await?;
+    assert_eq!(refreshed.reminder_count, 1);
+    assert!(refreshed.last_reminded_at.is_some());
+
+    // Immediate second sweep: 0 sent (24h interval guard!)
+    let (sent2, skipped2) = app::actions::recovery::run_due_reminders(Some(admin.id)).await?;
+    assert_eq!(sent2, 0);
+    assert_eq!(skipped2, 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_endpoint_returns_handoff_and_respects_role(
+    app: Application,
+) -> laravel::Result<()> {
+    let cs = User::factory().create().await?;
+    let admin = User::factory().admin().create().await?;
+
+    let a_handoff = Applicant::factory().create().await?;
+    create!(RecoveryCase {
+        applicant_id: a_handoff.id,
+        issue_category: "ekyc",
+        issue_reason: "Butuh bantuan CS",
+        recovery_status: "human_handoff",
+        reminder_count: 0,
+        risk_tier: "high",
+        scoring_source: "rule_fallback",
+        failed_attempts: 2,
+    })
+    .await?;
+
+    create!(app::models::KnowledgeGap {
+        topic_key: "biaya-transfer-rdn",
+        sample_question: "Berapa biaya transfer RDN?",
+        category: "general",
+        occurrences: 3,
+        status: "pending_review",
+        last_seen_at: laravel::now().timestamp(),
+    })
+    .await?;
+
+    // Unauth redirected / denied
+    let guest = app.get("/api/notifications").await;
+    assert!(guest.status() == 302 || guest.status() == 401);
+
+    // CS sees handoff alert, does NOT see admin-only knowledge_gap
+    let cs_resp = app.get("/api/notifications").acting_as(&cs).await;
+    cs_resp.assert_ok();
+    let cs_items = cs_resp.json()["items"].as_array().cloned().unwrap_or_default();
+    assert!(cs_items.iter().any(|i| i["severity"] == "urgent"));
+    assert!(!cs_items.iter().any(|i| i["severity"] == "info"));
+
+    // Admin sees both handoff and knowledge_gap
+    let admin_resp = app.get("/api/notifications").acting_as(&admin).await;
+    admin_resp.assert_ok();
+    let admin_items = admin_resp.json()["items"].as_array().cloned().unwrap_or_default();
+    assert!(admin_items.iter().any(|i| i["severity"] == "urgent"));
+    assert!(admin_items.iter().any(|i| i["severity"] == "info"));
+
+    Ok(())
+}

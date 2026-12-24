@@ -227,6 +227,7 @@ pub async fn show() -> laravel::Result<Page> {
                 "needHelp": need_help,
                 "needStaff": need_staff,
                 "resolvedCases": resolved_cases,
+                "completedTotal": completed_total,
                 "completedAfterHelp": completed_after_help,
                 "activatedTotal": activated_total,
             }),

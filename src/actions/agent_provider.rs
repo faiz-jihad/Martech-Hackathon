@@ -48,6 +48,13 @@ pub fn list_agent_providers() -> Vec<AgentProviderStatus> {
             is_production_verified: false,
             note: "Fallback aman ketika provider eksternal tidak tersedia atau melanggar guardrail.",
         },
+        AgentProviderStatus {
+            provider_id: "telegram_temporary_channel",
+            display_name: "Telegram Bot (Temporary Testing Channel)",
+            status: crate::actions::telegram::status_label(),
+            is_production_verified: false,
+            note: "Adapter pengujian sementara (polling/webhook) menuju engine AI & recovery yang sama; bukan kanal produksi.",
+        },
     ]
 }
 

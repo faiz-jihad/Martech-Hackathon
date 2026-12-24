@@ -16,6 +16,7 @@ pub struct Applicant {
     pub consent_status: String,
     #[default]
     pub data_source: String,
+    pub telegram_chat_id: Option<String>,
     pub last_activity_at: Timestamp,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

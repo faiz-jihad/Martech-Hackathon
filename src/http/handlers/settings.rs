@@ -1,8 +1,10 @@
+use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
 use serde_json::json;
 
 use crate::actions::agent_provider::list_agent_providers;
-use crate::actions::recovery::{MAX_REMINDERS, MIN_REMINDER_INTERVAL_HOURS};
+use crate::actions::recovery::{MAX_REMINDERS, MIN_REMINDER_INTERVAL_HOURS, run_due_reminders};
 use crate::actions::whatsapp::active_mode_label;
 use crate::models::{KnowledgeArticle, User};
 
@@ -32,5 +34,19 @@ pub async fn index() -> laravel::Result<Page> {
             }),
             providers => list_agent_providers(),
         },
+    ))
+}
+
+pub async fn run_reminders(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
+    if !user.is_admin() {
+        return Err(laravel::abort(403));
+    }
+
+    let (sent, skipped) = run_due_reminders(Some(user.id)).await?;
+    Ok(Redirect::back().with(
+        "success",
+        format!(
+            "Pengingat WhatsApp otomatis selesai dijalankan: {sent} terkirim, {skipped} dilewati (STOP/verifying/handoff/batas 24 jam)."
+        ),
     ))
 }

@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, Headphones, MessageCircle, Send } from 'lucide-react';
+import { ArrowLeft, Bell, CheckCircle2, Headphones, MessageCircle, Send } from 'lucide-react';
 import { useState } from 'react';
 import AppLayout from '../../layouts/AppLayout';
 import type { Applicant, Message, RecoveryCase } from '../../types';
@@ -268,6 +268,18 @@ export default function RecoveryCaseShow({
                     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                         <h2 className="text-sm font-semibold text-slate-900">Tindakan Petugas</h2>
                         <div className="mt-4 space-y-2">
+                            <Form action={`/recovery-cases/${recoveryCase.id}/remind`} method="post">
+                                {({ processing }) => (
+                                    <button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                                    >
+                                        <Bell className="h-3.5 w-3.5" />
+                                        Kirim Pengingat WA ({recoveryCase.reminder_count}/2)
+                                    </button>
+                                )}
+                            </Form>
                             {!isTakenOver ? (
                                 <Form action={`/recovery-cases/${recoveryCase.id}`} method="patch">
                                     {({ processing }) => (
