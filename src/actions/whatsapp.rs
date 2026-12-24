@@ -173,7 +173,7 @@ pub async fn send_and_record_message(
 
     let result = dispatch_outbound(graph_payload).await;
 
-    create!(Message {
+    let msg = create!(Message {
         conversation_id: conv.id,
         sender_type,
         message_type,
@@ -185,7 +185,10 @@ pub async fn send_and_record_message(
         interactive_payload,
         retry_count: result.retry_count,
     })
-    .await
+    .await?;
+
+    crate::actions::realtime::publish("message_created", conv.applicant_id);
+    Ok(msg)
 }
 
 pub async fn send_template_message(

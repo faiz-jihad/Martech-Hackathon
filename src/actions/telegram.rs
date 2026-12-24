@@ -448,7 +448,7 @@ pub async fn send_and_record_message(
     let markup = interactive_payload.as_ref().and_then(build_inline_markup);
     let result = send_raw_text(chat_id, content, markup).await;
 
-    create!(Message {
+    let msg = create!(Message {
         conversation_id: conv.id,
         sender_type,
         message_type,
@@ -460,7 +460,10 @@ pub async fn send_and_record_message(
         interactive_payload,
         retry_count: result.retry_count,
     })
-    .await
+    .await?;
+
+    crate::actions::realtime::publish("message_created", conv.applicant_id);
+    Ok(msg)
 }
 
 /// Sends a message via Telegram Bot API without ever logging the bot token.

@@ -3,7 +3,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     analytics, applicants, auth, business_impact, dashboard, event_simulator, experiments,
-    intelligence, knowledge_base, language_clarity, model_performance, notifications,
+    intelligence, knowledge_base, language_clarity, model_performance, notifications, realtime_ws,
     recovery_case_reminders, recovery_case_replies, recovery_cases, settings, simulation_center,
     welcome, whatsapp_simulator,
 };
@@ -58,6 +58,7 @@ pub fn routes(route: &mut Router) {
         route.get("/analytics", analytics::index);
         route.get("/api/analytics/friction", analytics::friction_json);
         route.get("/api/notifications", notifications::index);
+        route.get("/ws/realtime", realtime_ws::connect);
         route.get("/experiments", experiments::index);
         route.post("/experiments", experiments::store);
         route.post("/experiments/{recovery_experiment}/simulate", experiments::simulate);

@@ -10,6 +10,7 @@ pub mod knowledge_base;
 pub mod language_clarity;
 pub mod model_performance;
 pub mod notifications;
+pub mod realtime_ws;
 pub mod recovery_case_reminders;
 pub mod recovery_case_replies;
 pub mod recovery_cases;

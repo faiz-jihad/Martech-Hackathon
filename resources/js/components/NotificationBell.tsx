@@ -98,7 +98,40 @@ export default function NotificationBell() {
         const timer = window.setInterval(() => {
             void fetchNotifications();
         }, 15000);
-        return () => window.clearInterval(timer);
+
+        let closed = false;
+        let seq = 0;
+
+        const pollRealtime = async () => {
+            while (!closed && typeof window !== 'undefined') {
+                try {
+                    const resp = await fetch(`/ws/realtime?since=${seq}`, {
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!resp.ok) {
+                        await new Promise((r) => window.setTimeout(r, 3000));
+                        continue;
+                    }
+                    const data = (await resp.json()) as { seq?: number; changed?: boolean };
+                    if (typeof data.seq === 'number') {
+                        seq = data.seq;
+                    }
+                    if (data.changed && !closed) {
+                        void fetchNotifications();
+                    }
+                } catch {
+                    await new Promise((r) => window.setTimeout(r, 3000));
+                }
+            }
+        };
+
+        void pollRealtime();
+
+        return () => {
+            closed = true;
+            window.clearInterval(timer);
+        };
     }, [fetchNotifications]);
 
     useEffect(() => {

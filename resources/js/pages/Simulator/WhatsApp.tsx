@@ -1,6 +1,6 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import { Bell, Bot, CheckCircle2, Headphones, Send, ShieldAlert, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AppLayout from '../../layouts/AppLayout';
 import type { Applicant, Conversation, Message, RecoveryCase } from '../../types';
 
@@ -73,6 +73,51 @@ export default function WhatsAppSimulator({
     const [text, setText] = useState('');
     const [csDraft, setCsDraft] = useState('');
     const [sending, setSending] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        let closed = false;
+        let seq = 0;
+
+        const pollRealtime = async () => {
+            while (!closed) {
+                try {
+                    const resp = await fetch(`/ws/realtime?since=${seq}`, {
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!resp.ok) {
+                        await new Promise((r) => window.setTimeout(r, 3000));
+                        continue;
+                    }
+                    const data = (await resp.json()) as { seq?: number; changed?: boolean };
+                    if (typeof data.seq === 'number') {
+                        seq = data.seq;
+                    }
+                    if (data.changed && !closed) {
+                        router.reload({
+                            only: [
+                                'messages',
+                                'applicants',
+                                'selectedApplicant',
+                                'copilotBrief',
+                                'latestCase',
+                                'conversation',
+                            ],
+                        });
+                    }
+                } catch {
+                    await new Promise((r) => window.setTimeout(r, 3000));
+                }
+            }
+        };
+
+        void pollRealtime();
+
+        return () => {
+            closed = true;
+        };
+    }, []);
 
     const aiPausedByHandoff =
         conversation?.conversation_status === 'handoff' ||
