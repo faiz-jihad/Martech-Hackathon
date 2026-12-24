@@ -1,0 +1,27 @@
+mod applicant;
+mod audit_log;
+mod clarity;
+mod consent_record;
+mod conversation;
+mod experiment;
+mod knowledge_article;
+mod knowledge_gap;
+mod onboarding_event;
+mod recovery_case;
+mod recovery_intervention;
+mod recovery_trace;
+mod user;
+
+pub use applicant::{Applicant, ApplicantFactory};
+pub use audit_log::AuditLog;
+pub use clarity::{ClarityTestResult, ClarityTestRun};
+pub use consent_record::ConsentRecord;
+pub use conversation::{Conversation, Message, WebhookReceipt};
+pub use experiment::{ExperimentAssignment, RecoveryExperiment};
+pub use knowledge_article::KnowledgeArticle;
+pub use knowledge_gap::KnowledgeGap;
+pub use onboarding_event::OnboardingEvent;
+pub use recovery_case::RecoveryCase;
+pub use recovery_intervention::RecoveryIntervention;
+pub use recovery_trace::RecoveryTrace;
+pub use user::{User, UserFactory};
